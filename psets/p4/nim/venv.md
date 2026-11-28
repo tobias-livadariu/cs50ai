@@ -1,0 +1,28 @@
+# Python environment
+
+This project uses Python 3.12 in a local `.venv`.
+
+From this project directory, activate the environment and check the Python version.
+
+```sh
+source .venv/bin/activate
+python --version
+```
+
+Deactivate it when you finish or switch projects.
+
+```sh
+deactivate
+```
+
+## Installed packages
+
+Python standard library only.
+
+## Recreate the environment
+
+If `.venv` is missing, run these commands from this project directory.
+
+```sh
+uv venv --python 3.12
+```
