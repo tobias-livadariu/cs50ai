@@ -1,0 +1,6 @@
+# Downloaded starter archives
+/p[0-6]/starter-zips-*/
+
+# Downloaded traffic sign datasets
+/p5/gtsrb/
+/p5/gtsrb-small/
