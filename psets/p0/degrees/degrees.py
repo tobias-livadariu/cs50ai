@@ -91,9 +91,37 @@ def shortest_path(source, target):
 
     If no possible path, returns None.
     """
+    seen = set()
+    frontier = QueueFrontier()
+    frontier.add(Node(source, None, None))
+    # While we have unprocessed nodes
+    while frontier:
+        curr = frontier.remove()
+        if curr.state == target:
+            return build_shortest_path(curr)
+        # If we have not processed this actor's edges already
+        if curr.state not in seen:
+            # Mark this actor as processed
+            seen.add(curr.state)
+            # Iterate over all edges and add them to our frontier
+            for movie_id, next_person_id in neighbors_for_person(curr.state):
+                frontier.add(Node(next_person_id, curr, movie_id))
 
-    # TODO
-    raise NotImplementedError
+    return None
+
+
+# Function that takes a reference to the end of our shortest chain and
+# converts it to the desired list data structure
+def build_shortest_path(end):
+    path = []
+    curr = end
+    while curr.parent:
+        # Build up the desired path
+        path.append((curr.action, curr.state))
+        curr = curr.parent
+    # Reverse it so its in the desired order
+    path.reverse()
+    return path
 
 
 def person_id_for_name(name):
