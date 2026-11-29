@@ -134,7 +134,7 @@ def minimax(board):
         for action in actions(board):
             curr_action_score = score(result(board, action), True)
             if min_score > curr_action_score:
-                max_score = curr_action_score
+                min_score = curr_action_score
                 opt_action = action
     return opt_action
 
