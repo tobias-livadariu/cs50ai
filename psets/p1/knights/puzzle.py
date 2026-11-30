@@ -1,4 +1,5 @@
 from logic import *
+from enum import Enum
 
 AKnight = Symbol("A is a Knight")
 AKnave = Symbol("A is a Knave")
@@ -9,24 +10,68 @@ BKnave = Symbol("B is a Knave")
 CKnight = Symbol("C is a Knight")
 CKnave = Symbol("C is a Knave")
 
+
+def xor(a, b):
+    # Function to make xor easier to type out
+    return And(Or(a, b), Not(And(a, b)))
+
+
+class Speaker(Enum):
+    # Small enum to make resolving speakers easier
+    A = 1
+    B = 2
+    C = 3
+
+
+def resolve(speaker):
+    # Small enum to make resolving speakers easier
+    match speaker:
+        case Speaker.A:
+            return AKnight, AKnave
+        case Speaker.B:
+            return BKnight, BKnave
+        case Speaker.C:
+            return CKnight, CKnave
+
+
+def said(sentence, speaker):
+    # Function to represent what it means if someone said something
+    XKnight, XKnave = resolve(speaker)
+    return And(
+        Implication(sentence, XKnight),
+        Implication(Not(sentence), XKnave)
+    )
+
+
+# Some universal invarients based on the overarching problem
+invarients = And(
+    xor(AKnight, AKnave),
+    xor(BKnight, BKnave),
+    xor(CKnight, CKnave)
+)
+
 # Puzzle 0
 # A says "I am both a knight and a knave."
 knowledge0 = And(
-    # TODO
+    invarients,
+    said(And(AKnight, AKnave), Speaker.A)
 )
 
 # Puzzle 1
 # A says "We are both knaves."
 # B says nothing.
 knowledge1 = And(
-    # TODO
+    invarients,
+    said(And(AKnave, BKnave), Speaker.A)
 )
 
 # Puzzle 2
 # A says "We are the same kind."
 # B says "We are of different kinds."
 knowledge2 = And(
-    # TODO
+    invarients,
+    said(Or(And(AKnight, BKnight), And(AKnave, BKnave)), Speaker.A),
+    said(Or(And(AKnight, BKnave), And(AKnave, BKnight)), Speaker.B)
 )
 
 # Puzzle 3
@@ -35,7 +80,11 @@ knowledge2 = And(
 # B says "C is a knave."
 # C says "A is a knight."
 knowledge3 = And(
-    # TODO
+    invarients,
+    xor(said(AKnight, Speaker.A), said(AKnave, Speaker.A)),
+    said(said(BKnave, Speaker.A), Speaker.B),
+    said(CKnave, Speaker.B),
+    said(AKnight, Speaker.C)
 )
 
 
