@@ -74,6 +74,7 @@ knowledge2 = And(
     said(Or(And(AKnight, BKnave), And(AKnave, BKnight)), Speaker.B)
 )
 
+ASaidAKnave = Symbol("A said they are a knave")
 # Puzzle 3
 # A says either "I am a knight." or "I am a knave.", but you don't know which.
 # B says "A said 'I am a knave'."
@@ -81,8 +82,9 @@ knowledge2 = And(
 # C says "A is a knight."
 knowledge3 = And(
     invarients,
-    xor(said(AKnight, Speaker.A), said(AKnave, Speaker.A)),
-    said(said(AKnave, Speaker.A), Speaker.B),
+    Implication(ASaidAKnave, said(AKnave, Speaker.A)),
+    Implication(Not(ASaidAKnave), said(AKnight, Speaker.A)),
+    said(ASaidAKnave, Speaker.B),
     said(CKnave, Speaker.B),
     said(AKnight, Speaker.C)
 )
