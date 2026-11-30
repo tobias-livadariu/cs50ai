@@ -91,9 +91,11 @@ class Sentence():
     and a count of the number of those cells which are mines.
     """
 
-    def __init__(self, cells, count):
+    def __init__(self, cells, count, known_safe_cells=set(), known_mine_cells=set()):
         self.cells = set(cells)
         self.count = count
+        self.known_safe_cells = set(known_safe_cells)
+        self.known_mine_cells = set(known_mine_cells)
 
     def __eq__(self, other):
         return self.cells == other.cells and self.count == other.count
@@ -105,27 +107,41 @@ class Sentence():
         """
         Returns the set of all cells in self.cells known to be mines.
         """
-        raise NotImplementedError
+        return self.known_mine_cells
 
     def known_safes(self):
         """
         Returns the set of all cells in self.cells known to be safe.
         """
-        raise NotImplementedError
+        return self.known_safe_cells
 
     def mark_mine(self, cell):
         """
         Updates internal knowledge representation given the fact that
         a cell is known to be a mine.
         """
-        raise NotImplementedError
+        if cell in self.unknown_cells():
+            self.known_mine_cells.add(cell)
 
     def mark_safe(self, cell):
         """
         Updates internal knowledge representation given the fact that
         a cell is known to be safe.
         """
-        raise NotImplementedError
+        if cell in self.unknown_cells():
+            self.known_safe_cells.add(cell)
+
+    def unknown_cells(self):
+        """
+        Returns a set of all cells who's final state has not yet been determined
+        """
+        return self.cells - self.known_mine_cells - self.known_safe_cells
+
+    def unknown_count(self):
+        """
+        Returns the number of mines remaining amongst our unknown cells
+        """
+        return self.count - len(self.known_mine_cells)
 
 
 class MinesweeperAI():
@@ -139,6 +155,11 @@ class MinesweeperAI():
         self.height = height
         self.width = width
 
+        # Set to keep track of all possible cells
+        self.all_cells = set(
+            (i, j) for i in range(self.height) for j in range(self.width)
+        )
+
         # Keep track of which cells have been clicked on
         self.moves_made = set()
 
@@ -149,6 +170,14 @@ class MinesweeperAI():
         # List of sentences about the game known to be true
         self.knowledge = []
 
+    def _mark_mine_check(self, cell):
+        """
+        Checks if a cell has already been marked as a mine, and if not,
+        marks it as a mine
+        """
+        if cell not in self.mines:
+            self.mark_mine(cell)
+
     def mark_mine(self, cell):
         """
         Marks a cell as a mine, and updates all knowledge
@@ -157,6 +186,14 @@ class MinesweeperAI():
         self.mines.add(cell)
         for sentence in self.knowledge:
             sentence.mark_mine(cell)
+
+    def _mark_safe_check(self, cell):
+        """
+        Checks if a cell has already been marked safe, and if not,
+        marks it as safe
+        """
+        if cell not in self.safes:
+            self.mark_safe(cell)
 
     def mark_safe(self, cell):
         """
@@ -182,7 +219,44 @@ class MinesweeperAI():
             5) add any new sentences to the AI's knowledge base
                if they can be inferred from existing knowledge
         """
-        raise NotImplementedError
+        # Marking the cell as a move that has been made
+        self.moves_made.add(cell)
+        # Marking the cell as safe
+        self.mark_safe(cell)
+        # Adding a new sentence to the AI's knowledge base
+        i, j = cell
+        cells = set()
+        known_safe_cells = set()
+        known_mine_cells = set()
+        for di in range(-1, 2):
+            for dj in range(-1, 2):
+                if not di and not dj:
+                    continue
+                ni, nj = i + di, j + dj
+                if 0 <= ni < self.height and 0 <= nj < self.width:
+                    if (ni, nj) in self.safes:
+                        known_safe_cells.add((ni, nj))
+                    elif (ni, nj) in self.mines:
+                        known_mine_cells.add((ni, nj))
+                    cells.add((ni, nj))
+        self.knowledge.append(Sentence(cells, count, known_safe_cells, known_mine_cells))
+        # Adding all new possible deducable sentences based on the state of the KB
+        for k1, k2 in itertools.combinations(self.knowledge, 2):
+            inter = k1.unknown_cells() & k2.unknown_cells()
+            if inter == k1.unknown_cells() and inter == k2.unknown_cells():
+                continue
+            if inter == k1.unknown_cells():
+                self.knowledge.append(k2.unknown_cells() - k1.unknown_cells(), k2.unknown_count() - k1.unknown_count())
+            elif inter == k2.unknown_cells():
+                self.knowledge.append(k1.unknown_cells() - k2.unknown_cells(), k1.unknown_count() - k2.unknown_count())
+        # Iterating over all current sentences to see if we have any resolvable information
+        for sentence in self.knowledge:
+            if not sentence.unknown_count():
+                for cell in sentence.unknown_cells():
+                    self._mark_safe_check(cell)
+            elif sentence.unknown_count() == len(sentence.unknown_cells()):
+                for cell in sentence.unknown_cells():
+                    self._mark_mine_check(cell)
 
     def make_safe_move(self):
         """
@@ -193,7 +267,10 @@ class MinesweeperAI():
         This function may use the knowledge in self.mines, self.safes
         and self.moves_made, but should not modify any of those values.
         """
-        raise NotImplementedError
+        safe_moves = self.safes - self.moves_made
+        if len(safe_moves) == 0:
+            return None
+        return next(iter(safe_moves))
 
     def make_random_move(self):
         """
@@ -202,4 +279,8 @@ class MinesweeperAI():
             1) have not already been chosen, and
             2) are not known to be mines
         """
-        raise NotImplementedError
+        possible_random_moves = self.all_cells - self.moves_made - self.mines
+        if len(possible_random_moves) == 0:
+            return None
+        possible_random_moves = list(possible_random_moves)
+        return possible_random_moves[random.randrange(len(possible_random_moves))]
