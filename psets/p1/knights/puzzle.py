@@ -82,7 +82,7 @@ knowledge2 = And(
 knowledge3 = And(
     invarients,
     xor(said(AKnight, Speaker.A), said(AKnave, Speaker.A)),
-    said(said(BKnave, Speaker.A), Speaker.B),
+    said(said(AKnave, Speaker.A), Speaker.B),
     said(CKnave, Speaker.B),
     said(AKnight, Speaker.C)
 )
